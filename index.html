@@ -146,6 +146,7 @@ details.defs dd{margin:0}
     <div class="cards">
       <div class="card"><div class="lbl">Leads recibidos</div><div class="num" id="k-recibidos">—</div><div class="note" id="k-recibidos-n">Nuevos en Liner + reingresos</div></div>
       <div class="card"><div class="lbl">Descartados a la primera</div><div class="num" id="k-descartados">—</div><div class="note">Venta perdida sin pasar por intentos (p. ej. otro estado)</div></div>
+      <div class="card"><div class="lbl">No pudieron recibir mensaje</div><div class="num" id="k-nocont">—</div><div class="note" id="k-nocont-n">Error de Meta o teléfono que no existe</div></div>
       <div class="card"><div class="lbl">Llamadas por lead</div><div class="dual"><div><span class="sub2">Al cierre</span><span class="num" id="k-llamadas-c">—</span></div><div><span class="sub2">Ahora</span><span class="num2" id="k-llamadas">—</span></div></div><div class="note" id="k-llamadas-n">CallPicker</div></div>
       <div class="card"><div class="lbl">Mensajes por lead</div><div class="num" id="k-mensajes">—</div><div class="note" id="k-mensajes-n">WhatsApp enviados por Tania</div></div>
       <div class="card"><div class="lbl">Asignados a asesores</div><div class="num" id="k-asignados">—</div><div class="note">A Alexia, Celina, Abraham o Luciano</div></div>
@@ -210,9 +211,11 @@ details.defs dd{margin:0}
       <dt>Tiempo promedio de contacto</dt><dd>Horas corridas desde que entró el lead hasta su primera llamada; promedio de los leads del día que ya tienen llamada.</dd>
       <dt>Leads perdidos</dt><dd>Leads que pasaron a Closed - lost en el embudo Liner ese día.</dd>
       <dt>Descartados a la primera</dt><dd>Leads cuyo primer movimiento fue a venta perdida, sin pasar por intentos (por ejemplo, buscan casa en otro estado). Siguen en recibidos, pero no cuentan como sin atención ni en los promedios por lead.</dd>
+      <dt>No pudieron recibir mensaje</dt><dd>Leads que pasaron a la etapa Error Meta (Meta rechazó la plantilla) o Teléfono no existe en Kommo. El mensaje no les pudo llegar y no depende de Tania, así que siguen en recibidos pero no cuentan como sin atención.</dd>
+      <dt>Leads de prueba</dt><dd>Los leads cuyo nombre trae "prueba", "test" o "zebra" no se cuentan en ningún número ni aparecen en las listas.</dd>
       <dt>Al cierre vs. ahora</dt><dd>"Al cierre" es cómo terminó cada día a las 11:59 pm y ya no cambia aunque Tania atienda después; sirve para medirla. "Ahora" es cómo va en la última actualización; sirve para saber qué falta por atender. En un rango se suman los cierres de cada día.</dd>
       <dt>Turno de Tania</dt><dd>Lunes a viernes de 9 a 6, sin días festivos oficiales. Cada lead tiene hasta el fin del día hábil que le toca: si entra de lunes a viernes antes de las 6 pm, ese mismo día; si entra después de las 6, en fin de semana o festivo, el siguiente día hábil. "Sin atención al cierre de su turno" cuenta los que llegaron a ese límite sin llamada ni mensaje de Tania.</dd>
-      <dt>Sin atención</dt><dd>Leads a trabajar (recibidos menos descartados) sin ninguna llamada ni mensaje de Tania hasta la última actualización.</dd>
+      <dt>Sin atención</dt><dd>Leads a trabajar (recibidos menos descartados y menos los que no pudieron recibir mensaje) sin ninguna llamada ni mensaje de Tania hasta la última actualización.</dd>
       <dt>Tareas vencidas y sin tareas</dt><dd>Foto de Kommo: leads de Tania con una tarea abierta cuya fecha ya pasó, y leads activos de Tania en Liner sin ninguna tarea abierta.</dd>
     </dl>
   </details>
@@ -220,7 +223,7 @@ details.defs dd{margin:0}
 
 <script>
 (function () {
-  var VERSION = "20261123T220934";
+  var VERSION = "20261209T231500";
   var API = "https://n8n-n8n.9qd6cz.easypanel.host/webhook/valcasa-liner?k=32ef28b09b7ed198a2e2b17b";
   var DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
   var CORTO = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
@@ -253,7 +256,7 @@ details.defs dd{margin:0}
     var S = function (k) { return sel.reduce(function (a, r) { return a + (Number(r[k]) || 0); }, 0); };
     var rec = S("recibidos"), desc = S("descartados"), nt = rec - desc, ct = S("con_tiempo");
     return { dias: sel.length, desde: rango.desde, hasta: rango.hasta, recibidos: rec, nuevos: S("nuevos"), whatsapp: S("nuevos_whatsapp"), reingresos: S("reingresos"), descartados: desc,
-      llamadas: S("llamadas"), mensajes: S("mensajes"), asignados: S("asignados"), perdidos: S("perdidos"), sin_atencion: S("sin_atencion"),
+      error_meta: S("error_meta"), telefono_no_existe: S("telefono_no_existe"), llamadas: S("llamadas"), mensajes: S("mensajes"), asignados: S("asignados"), perdidos: S("perdidos"), sin_atencion: S("sin_atencion"),
       llamadas_por_lead: nt ? Math.round(S("llamadas") / nt * 10) / 10 : 0, mensajes_por_lead: nt ? Math.round(S("mensajes") / nt * 10) / 10 : 0,
       tiempo_contacto_min: ct ? S("tiempo_suma_min") / ct : null,
       sin_atencion_cierre: S("sin_atencion_cierre"), sin_atencion_turno: S("sin_atencion_turno"), turno_vencidos: S("turno_vencidos"), en_horario: S("en_horario"), llamadas_cierre: S("llamadas_cierre"), descartados_cierre: S("descartados_cierre"),
@@ -268,6 +271,8 @@ details.defs dd{margin:0}
     txt($("k-recibidos"), num(r.recibidos));
     txt($("k-recibidos-n"), num(r.nuevos - r.whatsapp) + " de formulario" + (r.whatsapp ? " + " + num(r.whatsapp) + " de WhatsApp/llamada" : "") + " + " + num(r.reingresos) + (Number(r.reingresos) === 1 ? " reingreso" : " reingresos"));
     txt($("k-descartados"), num(r.descartados));
+    txt($("k-nocont"), num(r.error_meta + r.telefono_no_existe));
+    txt($("k-nocont-n"), num(r.error_meta) + " con error de Meta · " + num(r.telefono_no_existe) + " con teléfono que no existe. No cuentan como sin atención");
     txt($("k-llamadas"), num(r.llamadas_por_lead, 1));
     txt($("k-llamadas-c"), num(r.llamadas_por_lead_cierre, 1));
     txt($("k-llamadas-n"), num(r.llamadas_cierre) + " al cierre · " + num(r.llamadas) + " hasta ahora");
