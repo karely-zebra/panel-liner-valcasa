@@ -191,6 +191,7 @@ details.defs dd{margin:0}
       <button type="button" class="tab" role="tab" aria-selected="true" data-tab="sin_atencion">Sin atención<span class="n" data-n="sin_atencion"></span></button>
       <button type="button" class="tab" role="tab" aria-selected="false" data-tab="tarea_vencida">Tareas vencidas<span class="n" data-n="tarea_vencida"></span></button>
       <button type="button" class="tab" role="tab" aria-selected="false" data-tab="sin_tarea">Sin tareas<span class="n" data-n="sin_tarea"></span></button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-tab="no_contactable">No recibieron mensaje<span class="n" data-n="no_contactable"></span></button>
       <button type="button" class="tab" role="tab" aria-selected="false" data-tab="perdido">Perdidos<span class="n" data-n="perdido"></span></button>
     </div>
     <div class="tablewrap">
@@ -223,7 +224,7 @@ details.defs dd{margin:0}
 
 <script>
 (function () {
-  var VERSION = "20261209T231500";
+  var VERSION = "20261210T190000";
   var API = "https://n8n-n8n.9qd6cz.easypanel.host/webhook/valcasa-liner?k=32ef28b09b7ed198a2e2b17b";
   var DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
   var CORTO = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
@@ -231,6 +232,7 @@ details.defs dd{margin:0}
     sin_atencion: ["Situación", "Entró", "Horas sin contacto"],
     tarea_vencida: ["Tarea", "Vencía", "Horas de atraso"],
     sin_tarea: ["Etapa en Liner", "Creado", "Horas desde que entró"],
+    no_contactable: ["Causa", "Se marcó", "Hace (horas)"],
     perdido: ["Razón de pérdida", "Se perdió", "Hace (horas)"]
   };
   var datos = null, rango = null, tab = "sin_atencion";
@@ -305,6 +307,7 @@ details.defs dd{margin:0}
   function contar(tipo) { return datos.pendientes.filter(function (p) { return p.tipo === tipo; }).length; }
 
   function pintarPendientes() {
+    var sNc = document.querySelector('[data-n="no_contactable"]'); if (sNc) sNc.textContent = contar("no_contactable");
     ["sin_atencion", "tarea_vencida", "sin_tarea", "perdido"].forEach(function (t) {
       var n = contar(t);
       txt($("p-" + t), num(n));
@@ -385,9 +388,9 @@ details.defs dd{margin:0}
       var hh = r.horas == null || r.horas === "" ? null : Number(r.horas);
       if (hh == null) tdH.textContent = "—";
       else {
-        var p = document.createElement("span"); p.className = "pill" + (hh >= 48 && tab !== "perdido" ? " crit" : "");
+        var p = document.createElement("span"); p.className = "pill" + (hh >= 48 && tab !== "perdido" && tab !== "no_contactable" ? " crit" : "");
         p.textContent = hh >= 48 ? num(hh) + " h · " + num(hh / 24, 1) + " d" : num(hh) + " h";
-        if (tab === "perdido") { tdH.textContent = p.textContent; } else tdH.append(p);
+        if (tab === "perdido" || tab === "no_contactable") { tdH.textContent = p.textContent; } else tdH.append(p);
       }
       tr.append(tdN, tdD, tdF, tdH); body.append(tr);
     });
